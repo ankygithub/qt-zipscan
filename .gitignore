@@ -7,3 +7,5 @@ data/
 dist/
 build/
 *.spec
+release/
+/问题反馈

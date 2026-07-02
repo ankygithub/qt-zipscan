@@ -1,4 +1,5 @@
 import argparse
+import logging
 import sys
 from pathlib import Path
 
@@ -14,7 +15,7 @@ from .search import SearchService
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="qt-zipscan")
     parser.add_argument("--db", default=str(DB_PATH))
-    sub = parser.add_subparsers(dest="command", required=True)
+    sub = parser.add_subparsers(dest="command", required=False)
     sub.add_parser("gui")
     scan_dir = sub.add_parser("scan-dir")
     scan_dir.add_argument("path")
@@ -35,12 +36,22 @@ def _open_db(args: argparse.Namespace) -> Database:
 
 
 def run_cli(argv: list[str]) -> int:
+    logger = logging.getLogger("zipscan.cli")
+    logger.info("cli entry argv=%s", argv)
     setup_logger()
+    logger = logging.getLogger("zipscan.cli")
+    logger.info("logger ready")
     args = build_parser().parse_args(argv)
+    if args.command is None:
+        args.command = "gui"
+    logger.info("parsed args command=%s", args.command)
     config = load_or_create_config()
+    logger.info("config loaded")
     unrar = find_existing_unrar_path(config.tools.get("unrar_path", ""))
     unrar_path = str(unrar) if unrar else ""
+    logger.info("unrar_path=%s", unrar_path)
     if args.command == "gui":
+        logger.info("launching gui")
         from gui.main_window import run_gui
         return run_gui()
     db = _open_db(args)
