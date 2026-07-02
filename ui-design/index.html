@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Qt-ZipScan 原型</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="brand-mark">Z</div>
+        <div>
+          <h1>Qt-ZipScan</h1>
+          <p>压缩包内容索引与检索工具</p>
+        </div>
+      </div>
+      <div class="top-meta">
+        <span class="meta-pill">SQLite: data\zipscan.db</span>
+        <span class="meta-pill ghost" id="runtimeState">就绪</span>
+      </div>
+    </header>
+
+    <section class="scan-panel">
+      <div class="scan-source">
+        <label>扫描来源</label>
+        <input id="sourceInput" value="D:\资料归档" readonly>
+      </div>
+      <button class="btn secondary" id="chooseDirBtn">选择目录</button>
+      <button class="btn secondary" id="addFileBtn">添加文件</button>
+      <button class="btn primary" id="startScanBtn">开始扫描</button>
+      <button class="btn danger" id="cancelScanBtn">取消扫描</button>
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span id="currentFile">当前处理：等待扫描</span>
+          <span id="progressText">0%</span>
+        </div>
+        <div class="progress-track"><div id="progressBar"></div></div>
+      </div>
+    </section>
+
+    <main class="workspace">
+      <aside class="library-panel">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">ARCHIVE LIBRARY</span>
+            <h2>已扫描目录</h2>
+          </div>
+          <button class="icon-btn" id="collapseAllBtn">折叠</button>
+        </div>
+        <div class="tree-filter">
+          <input id="archiveFilter" placeholder="筛选压缩包...">
+        </div>
+        <nav class="tree" id="tree"></nav>
+      </aside>
+
+      <section class="content-panel">
+        <div class="search-line">
+          <div class="search-box">
+            <span>搜索</span>
+            <input id="searchInput" placeholder="输入压缩包名、内部文件名或目录名...">
+          </div>
+          <button class="btn primary" id="searchBtn">搜索</button>
+          <button class="btn secondary" id="clearBtn">清空</button>
+          <button class="btn preview" id="previewBtn">预览报告</button>
+        </div>
+
+        <div class="tabs">
+          <button class="tab active" data-tab="content">压缩包内容</button>
+          <button class="tab" data-tab="search">搜索结果</button>
+        </div>
+
+        <div class="view active" id="contentView">
+          <div class="view-title-row">
+            <div>
+              <span class="eyebrow">ARCHIVE CONTENT</span>
+              <h2 id="contentTitle">D:\资料归档\项目A\合同资料.7z</h2>
+              <p id="contentHint">内部条目：共 52,430 条，界面显示前 200 条</p>
+            </div>
+            <div class="count-card">
+              <strong id="contentCount">200</strong>
+              <span>当前显示</span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>类型</th>
+                  <th>名称</th>
+                  <th>内部路径</th>
+                  <th>大小</th>
+                  <th>修改时间</th>
+                </tr>
+              </thead>
+              <tbody id="contentRows"></tbody>
+            </table>
+          </div>
+          <div class="overflow-note" id="contentOverflow">还有 52,230 条未在界面显示。点击“预览报告”查看完整内容。</div>
+        </div>
+
+        <div class="view" id="searchView">
+          <div class="view-title-row">
+            <div>
+              <span class="eyebrow">DATABASE SEARCH</span>
+              <h2 id="searchTitle">搜索结果</h2>
+              <p id="searchHint">输入关键字后，可搜索压缩包名、内部文件名和内部目录路径</p>
+            </div>
+            <div class="count-card cyan">
+              <strong id="searchCount">0</strong>
+              <span>命中预览</span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>类型</th>
+                  <th>名称</th>
+                  <th>内部路径</th>
+                  <th>所属压缩包</th>
+                  <th>压缩包路径</th>
+                  <th>大小</th>
+                  <th>修改时间</th>
+                </tr>
+              </thead>
+              <tbody id="searchRows"></tbody>
+            </table>
+          </div>
+          <div class="overflow-note" id="searchOverflow">搜索结果将只在界面预览前 200 条，完整结果请通过 HTML 预览报告查看。</div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="statusbar">
+      <span>已扫描压缩包：<strong id="archiveStat">128</strong></span>
+      <span>内部条目：<strong id="entryStat">154,320</strong></span>
+      <span>失败：<strong id="failStat">3</strong></span>
+      <span>界面表格限制：最多 200 条</span>
+    </footer>
+  </div>
+
+  <div class="modal-backdrop" id="reportModal">
+    <div class="report-window">
+      <div class="report-toolbar">
+        <div>
+          <span class="eyebrow">TEMP HTML PREVIEW</span>
+          <h2 id="reportTitle">临时 HTML 报告</h2>
+        </div>
+        <button class="icon-btn" id="closeReportBtn">关闭</button>
+      </div>
+      <div class="report-path" id="reportPath">%TEMP%\zipscan_preview_20260702_153000.html</div>
+      <div class="browser-frame">
+        <div class="browser-bar">
+          <span></span><span></span><span></span>
+          <div id="browserAddress">file:///C:/Users/.../Temp/zipscan_preview.html</div>
+        </div>
+        <div class="report-body" id="reportBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
